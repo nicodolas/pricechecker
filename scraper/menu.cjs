@@ -24,7 +24,8 @@ async function save(app,url,name,address,items) {
             RETURNING id,price,name
         ), history AS (
             INSERT INTO price_history(dish_id,price)
-            SELECT id,price FROM updated
+            SELECT id,price FROM updated u WHERE price IS DISTINCT FROM
+                (SELECT h.price FROM price_history h WHERE h.dish_id=u.id ORDER BY recorded_at DESC LIMIT 1)
         )
         SELECT name,price FROM updated`
     console.log(app, rows.length, rows[0])
@@ -45,5 +46,23 @@ async function be(url) {
     throw Error('Missing menu')
 }
 
+async function discover(){
+    const home=await fetch('https://food.be.com.vn/',{signal:AbortSignal.timeout(20000)})
+    if(!home.ok) throw Error('Directory unavailable')
+    const links=new Set()
+    for(const [,path] of (await home.text()).matchAll(/href="(\/ho-chi-minh\/[a-z0-9-]+-\d+)"><p[^>]*>[^<]*Phường Bến Thành,/gi))
+        links.add(path)
+    let saved=0
+    for(const path of [...links].slice(0,6)){
+        try {
+            await be('https://food.be.com.vn'+path)
+            saved++
+        } catch(e){console.warn('Skipped',path,e.code||e.name)}
+        await new Promise(resolve=>setTimeout(resolve,1200))
+    }
+    if(!saved) throw Error('No menus saved')
+    console.log('Verified restaurants',saved)
+}
+
 module.exports={save}
-if(require.main===module) be('https://food.be.com.vn/ho-chi-minh/cua-bac-juice-fruit-le-thanh-ton-92704').catch(e=>{console.error(e.name,e.code||'menu failed');process.exitCode=1})
+if(require.main===module) discover().catch(e=>{console.error(e.name,e.code||'menu failed');process.exitCode=1})

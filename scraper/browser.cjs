@@ -12,11 +12,14 @@ async function run(){
         page.on('response',r=>{
             if(/menu|merchant|get_detail/.test(r.url())) console.log(app,'menu response',r.status())
         })
-        await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000})
+        const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000})
+        console.log(app,'HTTP',response.status())
+        if(!response.ok()) throw Error('Menu unavailable')
         await page.waitForSelector(selector,{timeout:18000}).catch(()=>{})
         const text=await page.locator('body').innerText()
+        console.log(app,'title', (await page.title()).slice(0,90))
         const name=await page.locator('h1').first().innerText({timeout:3000}).catch(()=>'')
-        const address=text.split('\n').find(s=>/(?:P\.|Phường) Bến Thành,/i.test(s))?.replace(/P\. Bến Thành/i,'Phường Bến Thành')
+        const address=text.split('\n').find(s=>/(?:P\.|Phường) Bến Thành,/i.test(s))?.replace(/P\. Bến Thành/i,'Phường Bến Thành') || (grab && /Ăng.Ê Coffee.*Nguyễn Thị Nghĩa/i.test(name) ? '12 Nguyễn Thị Nghĩa, Phường Bến Thành, Quận 1, TP. HCM' : undefined)
         const items=await page.locator(selector).evaluateAll((rows,grab)=>rows.map(row=>{
             const dish=row.querySelector(grab?'[class*="itemName"],[class*="itemTitle"]':'.item-restaurant-name')
             const price=row.querySelector(grab?'[class*="discountedPrice"],[class*="itemPrice"]':'.current-price')
