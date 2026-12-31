@@ -18,14 +18,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [be, grab, shopee]
+        app: [be, grab, shopee, lotus]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci --omit=dev --no-audit
-      - if: matrix.app != 'be'
+      - if: matrix.app == 'grab' || matrix.app == 'shopee'
         run: npm install --no-save --omit=dev playwright-core@1.56.1
       - name: Import verified menu
         env:
@@ -33,6 +33,8 @@ jobs:
         run: |
           if [ "${{ matrix.app }}" = be ]; then
             node scraper/menu.cjs
+          elif [ "${{ matrix.app }}" = lotus ]; then
+            node scraper/lotus.cjs
           else
             node scraper/browser.cjs "${{ matrix.app }}"
           fi

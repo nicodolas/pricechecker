@@ -18,9 +18,9 @@ async function save(app,url,name,address,items) {
                 ward_code=excluded.ward_code,branch_key=excluded.branch_key,address=excluded.address,name=excluded.name,updated_at=now(),is_active=true
             RETURNING id
         ), updated AS (
-            INSERT INTO dishes(restaurant_id,name,price,deep_link,last_scraped_at)
+            INSERT INTO dishes(restaurant_id,name,price,original_price,deep_link,last_scraped_at)
             SELECT shop.id,item.key,(item.value->>'price')::integer,(item.value->>'originalPrice')::integer,${url},now()
-            FROM shop,jsonb_each_text(${JSON.stringify(Object.fromEntries(menu))}::jsonb) item
+            FROM shop,jsonb_each(${JSON.stringify(Object.fromEntries(menu))}::jsonb) item
             ON CONFLICT(restaurant_id,name) DO UPDATE SET price=excluded.price,original_price=excluded.original_price,
                 is_available=true,last_scraped_at=now()
             RETURNING id,price,name
