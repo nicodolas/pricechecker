@@ -1,59 +1,38 @@
 name: Scrape Food Prices
-
 on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
-
+  push:
+    branches: [main]
+    paths: ['scraper/**', '.github/workflows/scrape.yml']
+permissions:
+  contents: read
 concurrency:
   group: food-price-scrape
   cancel-in-progress: false
-
 jobs:
-  scrape:
+  menu:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
+    timeout-minutes: 8
     strategy:
-      matrix:
-        district_id: [1, 3, 7, 13, 101]
       fail-fast: false
-      max-parallel: 3
-
+      matrix:
+        app: [be, grab, shopee]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.11'
-
-      - name: Cache pip
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: pip-${{ hashFiles('scraper/requirements.txt') }}
-          restore-keys: pip-
-
-      - name: Install dependencies
-        run: pip install -r scraper/requirements.txt
-
-      - name: Install Playwright browsers
-        run: |
-          playwright install chromium
-          playwright install-deps chromium || true
-          # Fix Ubuntu 24.04 libasound2 rename
-          sudo apt-get install -y libasound2t64 2>/dev/null || true
-
-      - name: Run scraper
+          node-version: 24
+      - run: npm ci --omit=dev --no-audit
+      - if: matrix.app != 'be'
+        run: npm install --no-save --omit=dev playwright-core@1.56.1
+      - name: Import verified menu
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
         run: |
-          cd scraper
-          python scheduler.py --once --district-id ${{ matrix.district_id }}
-
-      - name: Report status
-        if: always()
-        run: echo "district=${{ matrix.district_id }} status=${{ job.status }}"
+          if [ "${{ matrix.app }}" = be ]; then
+            node scraper/menu.cjs
+          else
+            node scraper/browser.cjs "${{ matrix.app }}"
+          fi
