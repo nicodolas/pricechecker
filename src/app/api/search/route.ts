@@ -1,7 +1,7 @@
 import {getDb, dishes, restaurants, districts, provinces} from '@/db'
 import locations from '@/lib/locations.json'
 import {getRedis} from '@/lib/redis'
-import {and,eq,ilike,inArray,sql,desc} from 'drizzle-orm'
+import {or,isNull,and,eq,ilike,inArray,sql,desc} from 'drizzle-orm'
 import type {DishComparison, AppPrice, AppName, SearchResult} from '@/lib/types'
 
 export async function GET(req:Request) {
@@ -13,7 +13,7 @@ export async function GET(req:Request) {
         return Response.json({error:'Kiểm tra tên món và khu vực'}, {status:400})
     const ward = Object.entries(province.wards).find(([code])=>code===id)?.[1]
     if (!ward) return Response.json({error:'Phường không hợp lệ'}, {status:400})
-    const key = 'ward:v1:'+id+':'+query
+    const key = 'ward:v2:'+id+':'+query
     try {
         const cached = await getRedis()?.get<SearchResult>(key)
         if (cached) return Response.json(cached)
@@ -21,11 +21,11 @@ export async function GET(req:Request) {
     try {
         const rows = await getDb().select({dishes,restaurants}).from(dishes)
             .innerJoin(restaurants,eq(dishes.restaurantId,restaurants.id))
-            .innerJoin(districts,eq(restaurants.districtId,districts.id))
-            .innerJoin(provinces,eq(districts.provinceId,provinces.id))
+            .leftJoin(districts,eq(restaurants.districtId,districts.id))
+            .leftJoin(provinces,eq(districts.provinceId,provinces.id))
             .where(and(
-                ilike(provinces.name,'%'+province.name),
-                sql`lower(${ward}) = ANY(regexp_split_to_array(lower(trim(${restaurants.address})), '[[:space:]]*,[[:space:]]*'))`,
+                or(eq(restaurants.wardCode,id),and(isNull(restaurants.wardCode),ilike(provinces.name,'%'+province.name),
+                sql`lower(${ward}) = ANY(regexp_split_to_array(lower(trim(${restaurants.address})), '[[:space:]]*,[[:space:]]*'))`)),
                 eq(restaurants.isActive,true),eq(dishes.isAvailable,true),
                 inArray(restaurants.app,['grab','shopee','be']),
                 ilike(dishes.name,'%'+query+'%')
@@ -50,7 +50,7 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
         const restaurant = restaurantMap[dish.restaurantId]
         if (!restaurant) continue
 
-        const key = `${restaurant.name}::${restaurant.address}::${dish.name}`
+        const key = JSON.stringify([restaurant.branchKey || restaurant.id,dish.name.normalize().trim().toLowerCase()])
         const app = restaurant.app as AppName
         const lastScraped = dish.lastScrapedAt ? new Date(dish.lastScrapedAt) : null
         const isStale = lastScraped ? now.getTime() - lastScraped.getTime() > FIFTEEN_MIN : true

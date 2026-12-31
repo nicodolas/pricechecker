@@ -1,3 +1,4 @@
+const {wardOf,branch}=require('./catalog.cjs')
 const {neon}=require('@neondatabase/serverless')
 
 async function save(app,url,name,address,items) {
@@ -6,14 +7,15 @@ async function save(app,url,name,address,items) {
         if (dish?.trim() && Number.isSafeInteger(price) && price>0)
             menu.set(dish.trim(), price)
     }
-    if (!name || !menu.size || !/phường bến thành,/i.test(address)) throw Error('Missing menu or ward')
+    const ward=wardOf(address)
+    if (!name || !menu.size || !ward) throw Error('Missing menu or ward')
     const sql=neon(process.env.DATABASE_URL)
     const rows=await sql`
         WITH shop AS (
-            INSERT INTO restaurants(name,app,app_restaurant_id,district_id,address,deep_link)
-            VALUES(${name},${app},${url},1,${address},${url})
+            INSERT INTO restaurants(name,app,app_restaurant_id,ward_code,branch_key,address,deep_link)
+            VALUES(${name},${app},${url},${ward.id},${branch(name,address)||null},${address},${url})
             ON CONFLICT(app,app_restaurant_id) DO UPDATE SET
-                address=excluded.address,name=excluded.name,updated_at=now(),is_active=true
+                ward_code=excluded.ward_code,branch_key=excluded.branch_key,address=excluded.address,name=excluded.name,updated_at=now(),is_active=true
             RETURNING id
         ), updated AS (
             INSERT INTO dishes(restaurant_id,name,price,deep_link,last_scraped_at)
@@ -47,13 +49,16 @@ async function be(url) {
 }
 
 async function discover(){
-    const home=await fetch('https://food.be.com.vn/',{signal:AbortSignal.timeout(20000)})
+    const home=await fetch('https://food.be.com.vn/sitemap.xml',{signal:AbortSignal.timeout(30000)})
     if(!home.ok) throw Error('Directory unavailable')
-    const links=new Set()
-    for(const [,path] of (await home.text()).matchAll(/href="(\/ho-chi-minh\/[a-z0-9-]+-\d+)"><p[^>]*>[^<]*Phường Bến Thành,/gi))
-        links.add(path)
+    const links=new Set(['/ho-chi-minh/coco-ichibanya-le-thanh-ton-41149','/ho-chi-minh/com-tam-mai-sai-gon-thu-khoa-huan-126'])
+    const paths=Array.from((await home.text()).matchAll(/<loc>https:\/\/food\.be\.com\.vn(\/ho-chi-minh\/[a-z0-9-]+-\d+)<\/loc>/g),m=>m[1]).sort()
+    if (!paths.length) throw Error('Empty sitemap')
+    const batch=20
+    const start=Math.floor(Date.now()/900000)*batch%paths.length
+    for(let i=0;i<batch;i++) links.add(paths[(start+i)%paths.length])
     let saved=0
-    for(const path of [...links].slice(0,6)){
+    for(const path of links){
         try {
             await be('https://food.be.com.vn'+path)
             saved++

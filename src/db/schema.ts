@@ -23,7 +23,9 @@ export const restaurants = pgTable('restaurants', {
     name: text('name').notNull(),
     app: text('app').notNull(), // 'grab' | 'shopee' | 'be'
     appRestaurantId: text('app_restaurant_id').notNull(), // ID gốc trên app
-    districtId: integer('district_id').references(() => districts.id).notNull(),
+    districtId: integer('district_id').references(() => districts.id),
+    wardCode: text('ward_code'),
+    branchKey: text('branch_key'),
     address: text('address'),
     imageUrl: text('image_url'),
     deepLink: text('deep_link'), // link mở thẳng app
