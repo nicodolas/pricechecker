@@ -5,6 +5,8 @@ Mỗi app (Grab, ShopeeFood, beFood) kế thừa class này.
 
 import os
 import json
+import re
+import unicodedata
 import logging
 from abc import ABC, abstractmethod
 from datetime import datetime
@@ -19,6 +21,34 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(name)s] %(levelname)s: %(message)s'
 )
+
+LOCATIONS_PATH = os.path.join(os.path.dirname(__file__), '..', 'src', 'lib', 'locations.json')
+with open(LOCATIONS_PATH, encoding='utf-8') as _locations_file:
+    LOCATIONS = json.load(_locations_file)
+
+
+def _fold(value: str) -> str:
+    value = unicodedata.normalize('NFD', value.lower())
+    return ''.join(char for char in value if unicodedata.category(char) != 'Mn').replace('đ', 'd')
+
+
+def resolve_ward_code(address: Optional[str]) -> Optional[str]:
+    """Resolve an address to the new 34-province ward code."""
+    if not isinstance(address, str) or not address.strip():
+        return None
+    folded = _fold(address)
+    matches = []
+    for province in LOCATIONS:
+        for code, name in province['wards'].items():
+            ward = _fold(name)
+            if re.search(r'(^|[ ,])' + re.escape(ward) + r'(?=$|,| quan | huyen | tp\.| thanh pho )', folded):
+                matches.append((code, province['name']))
+    if len(matches) == 1:
+        return matches[0][0]
+    for code, province_name in matches:
+        if _fold(province_name) in folded:
+            return code
+    return None
 
 
 class DishData:
@@ -85,12 +115,12 @@ class BaseWorker(ABC):
             for dish in dishes:
                 # Upsert nhà hàng
                 cur.execute("""
-                    INSERT INTO restaurants (name, app, app_restaurant_id, district_id, address, is_active, updated_at)
-                    VALUES (%s, %s, %s, %s, %s, true, NOW())
+                    INSERT INTO restaurants (name, app, app_restaurant_id, district_id, ward_code, address, is_active, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, true, NOW())
                     ON CONFLICT (app, app_restaurant_id)
-                    DO UPDATE SET address = COALESCE(EXCLUDED.address, restaurants.address), name = EXCLUDED.name, updated_at = NOW()
+                    DO UPDATE SET ward_code = COALESCE(EXCLUDED.ward_code, restaurants.ward_code), address = COALESCE(EXCLUDED.address, restaurants.address), name = EXCLUDED.name, updated_at = NOW()
                     RETURNING id
-                """, (dish.restaurant_name, self.app_name, dish.app_restaurant_id, district_id, dish.address))
+                """, (dish.restaurant_name, self.app_name, dish.app_restaurant_id, district_id, resolve_ward_code(dish.address), dish.address))
 
                 restaurant_id = cur.fetchone()[0]
 

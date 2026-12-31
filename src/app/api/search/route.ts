@@ -101,7 +101,7 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
             grouped.set(key, {
                 canonicalName: dish.name,
                 restaurantName: restaurant.name,
-                restaurantAddress: restaurant.address,
+                restaurantAddress: displayAddress(restaurant.address),
                 prices: [price],
                 cheapestApp: null,
                 mappingStatus: 'confirmed',
@@ -118,4 +118,13 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
     }
 
     return Array.from(grouped.values())
+}
+
+function displayAddress(address: string | null) {
+    if (!address) return undefined
+    return address
+        .replace(/,\s*(quận|huyện|thành phố thủ đức)\s+[^,]+/gi, '')
+        .replace(/,\s*(TP\.?\s*HCM|TP\.?\s*Hồ Chí Minh|Thành phố Hồ Chí Minh)\s*$/i, ', Hồ Chí Minh')
+        .replace(/\s*,\s*,/g, ',')
+        .trim()
 }
