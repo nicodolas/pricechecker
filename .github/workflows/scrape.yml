@@ -25,6 +25,10 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --omit=dev --no-audit
+      - name: Allow verified source ids
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/apply-open-source-migration.cjs
       - if: matrix.app == 'grab' || matrix.app == 'shopee'
         run: npm install --no-save --omit=dev playwright-core@1.56.1
       - name: Import verified menu
