@@ -12,7 +12,8 @@ function parseMenu(html) {
     const pattern = /<div class="pro-loop"[\s\S]*?data-link="([^"]+)"[\s\S]*?<span class="pro-loop-price">([\s\S]*?)<\/span>/g
     for (const match of html.matchAll(pattern)) {
         const block = match[0]
-        const name = block.match(/class="btn-addcart"[^>]*>([\s\S]*?)<\/a>/)?.[1]
+        const rawName = block.match(/class="btn-addcart"[^>]*>([\s\S]*?)<\/a>/)?.[1]
+        const name = rawName?.match(/alt="([^"]+)"/)?.[1] || rawName
         const price = match[2].replace(/<[^>]+>/g, ' ').match(/[0-9][0-9.,]*\s*₫/)
         if (!name || !price) continue
         const amount = Number(price[0].replace(/[^0-9]/g, ''))
