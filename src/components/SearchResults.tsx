@@ -33,7 +33,7 @@ export default function SearchResults({ result, loading, thinkingStep, error }: 
 
     if (error) {
         return (
-            <div className="text-center py-12 text-red-500 bg-red-50 rounded-xl">
+            <div className="text-center py-12 text-red-500 bg-red-50 rounded-xl" role="alert">
                 <p className="font-medium">Có lỗi xảy ra</p>
                 <p className="text-sm mt-1">{error}</p>
             </div>
@@ -63,11 +63,14 @@ export default function SearchResults({ result, loading, thinkingStep, error }: 
 
     if (result.dishes.length === 0) {
         return (
-            <div className="text-center py-16 text-gray-400">
-                <p className="text-4xl mb-3">🔍</p>
+            <div className="text-center py-12 px-5 text-gray-400 bg-white border border-dashed border-slate-200 rounded-2xl">
+                <p className="text-3xl mb-3" aria-hidden="true">🔍</p>
                 <p className="font-medium text-gray-600">Không tìm thấy kết quả</p>
                 <p className="text-sm mt-1">
                     Thử tìm với từ khóa khác tại {result.districtName}, {result.provinceName}
+                </p>
+                <p className="text-xs mt-3 text-amber-700 bg-amber-50 rounded-lg px-3 py-2 inline-block">
+                    Khu vực này có thể chưa được scraper cập nhật. Hãy thử một món phổ biến khác hoặc kiểm tra lại sau.
                 </p>
             </div>
         )

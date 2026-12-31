@@ -1,10 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import LocationPicker from '@/components/LocationPicker'
 import SearchBar from '@/components/SearchBar'
 import SearchResults from '@/components/SearchResults'
-import type { SearchResult } from '@/lib/types'
+import type { DataStatus, SearchResult } from '@/lib/types'
 import { FOOD_SUGGESTIONS } from '@/lib/suggestions'
 
 export default function HomePage() {
@@ -14,6 +14,14 @@ export default function HomePage() {
     const [loading, setLoading] = useState(false)
     const [thinkingStep, setThinkingStep] = useState(0)
     const [error, setError] = useState<string | null>(null)
+    const [dataStatus, setDataStatus] = useState<DataStatus | null>(null)
+
+    useEffect(() => {
+        fetch('/api/health')
+            .then(response => response.json())
+            .then(setDataStatus)
+            .catch(() => setDataStatus(null))
+    }, [])
 
     const handleSearch = async (query: string) => {
         if (!wardId) return
@@ -68,6 +76,18 @@ export default function HomePage() {
                     placeholder={wardId ? 'Nhập tên món ăn' : 'Chọn khu vực trước'}
                 />
             </div>
+
+            {dataStatus?.data && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600" role="status">
+                    <span><strong className="text-slate-900">{dataStatus.data.dishes.toLocaleString('vi-VN')}</strong> món đang theo dõi</span>
+                    <span><strong className="text-slate-900">{dataStatus.data.restaurants.toLocaleString('vi-VN')}</strong> quán</span>
+                    <span className={dataStatus.data.latestScrape ? 'text-emerald-700' : 'text-amber-700'}>
+                        {dataStatus.data.latestScrape
+                            ? `Cập nhật ${new Date(dataStatus.data.latestScrape).toLocaleString('vi-VN')}`
+                            : 'Chưa có lượt cập nhật dữ liệu'}
+                    </span>
+                </div>
+            )}
 
             <section aria-labelledby="suggestions-title" className="space-y-2">
                 <div className="flex items-center justify-between">

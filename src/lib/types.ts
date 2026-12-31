@@ -28,6 +28,11 @@ export interface SearchResult {
     generatedAt: string
 }
 
+export interface DataStatus {
+    status: 'ok' | 'degraded'
+    data?: { restaurants: number; dishes: number; latestScrape: string | null }
+}
+
 export interface Province {
     id: number
     name: string
