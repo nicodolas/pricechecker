@@ -3,14 +3,11 @@
 import { Clock, AlertCircle } from 'lucide-react'
 import type { DishComparison, AppName } from '@/lib/types'
 import { APP_CONFIG } from '@/lib/types'
-import { SOURCES } from '@/lib/sources'
 import { clsx } from 'clsx'
 
 interface Props {
     dish: DishComparison
 }
-
-const APP_ORDER: AppName[] = SOURCES.map(source => source.id)
 
 function formatPrice(price: number | null) {
     if (price === null) return '—'
@@ -29,6 +26,7 @@ function timeAgo(isoString: string | null) {
 
 export default function PriceCard({ dish }: Props) {
     const priceMap = Object.fromEntries(dish.prices.map((p) => [p.app, p]))
+    const appOrder = dish.prices.map((price) => price.app)
 
     return (
         <div className="border rounded-2xl bg-white overflow-hidden shadow-sm hover:shadow-md transition">
@@ -48,8 +46,8 @@ export default function PriceCard({ dish }: Props) {
             </div>
 
             {/* Price columns */}
-            <div className="grid grid-cols-3 divide-x">
-                {APP_ORDER.map((appKey) => {
+            <div className={`grid divide-x ${appOrder.length === 2 ? 'grid-cols-2' : appOrder.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
+                {appOrder.map((appKey) => {
                     const config = APP_CONFIG[appKey]
                     const priceData = priceMap[appKey]
                     const isCheapest = dish.cheapestApp === appKey
