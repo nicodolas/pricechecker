@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import LocationPicker from '@/components/LocationPicker'
 import SearchBar from '@/components/SearchBar'
 import SearchResults from '@/components/SearchResults'
@@ -24,7 +24,7 @@ export default function HomePage() {
             .catch(() => setDataStatus(null))
     }, [])
 
-    const handleSearch = async (query: string) => {
+    const handleSearch = useCallback(async (query: string) => {
         active.current?.abort()
         const request = new AbortController()
         active.current = request
@@ -46,7 +46,7 @@ export default function HomePage() {
             window.clearInterval(thinking)
             if (!request.signal.aborted) setLoading(false)
         }
-    }
+    }, [wardId])
 
     return (
         <div className="space-y-6">

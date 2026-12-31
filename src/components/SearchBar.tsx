@@ -12,17 +12,25 @@ interface Props {
 export default function SearchBar({ onSearch, disabled, placeholder }: Props) {
     const [value, setValue] = useState('')
     const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const lastRequested = useRef('')
 
     useEffect(() => {
         if (debounce.current) clearTimeout(debounce.current)
-        if (disabled || value.trim().length < 2) return
-        debounce.current = setTimeout(() => onSearch(value.trim()), 450)
+        const query = value.trim()
+        if (disabled || query.length < 2 || query === lastRequested.current) return
+        debounce.current = setTimeout(() => {
+            lastRequested.current = query
+            onSearch(query)
+        }, 450)
         return () => { if (debounce.current) clearTimeout(debounce.current) }
     }, [value, disabled, onSearch])
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
-        if (value.trim()) onSearch(value.trim())
+        if (value.trim()) {
+            lastRequested.current = value.trim()
+            onSearch(value.trim())
+        }
     }
 
     return (

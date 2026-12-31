@@ -13,15 +13,15 @@ async function enforceRateLimit(request: Request) {
     const redis = getRedis()
     if (!redis) return null
     const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    const ip = forwarded || request.headers.get('x-real-ip') || 'unknown'
-    const blockKey = `search:block:${ip}`
-    if (await redis.get(blockKey)) return Response.json({ error: 'Bạn tìm kiếm quá nhanh. Thử lại sau 15 phút.' }, { status: 429 })
-    const countKey = `search:rate:${ip}`
+    const ip = forwarded || request.headers.get('x-real-ip') || request.headers.get('x-vercel-forwarded-for') || 'unknown'
+    const blockKey = `search:v2:block:${ip}`
+    if (await redis.get(blockKey)) return Response.json({ error: 'Bạn tìm kiếm quá nhanh. Thử lại sau 15 phút.' }, { status: 429, headers: { 'Retry-After': String(BLOCK_SECONDS) } })
+    const countKey = `search:v2:rate:${ip}`
     const count = await redis.incr(countKey)
     if (count === 1) await redis.expire(countKey, 60)
     if (count > RATE_LIMIT) {
         await redis.set(blockKey, '1', { ex: BLOCK_SECONDS })
-        return Response.json({ error: 'Bạn tìm kiếm quá nhanh. Thử lại sau 15 phút.' }, { status: 429 })
+        return Response.json({ error: 'Bạn tìm kiếm quá nhanh. Thử lại sau 15 phút.' }, { status: 429, headers: { 'Retry-After': String(BLOCK_SECONDS) } })
     }
     return null
 }
