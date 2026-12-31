@@ -11,6 +11,7 @@ export default function HomePage() {
     const active = useRef<AbortController | null>(null)
     const [result, setResult] = useState<SearchResult | null>(null)
     const [loading, setLoading] = useState(false)
+    const [thinkingStep, setThinkingStep] = useState(0)
     const [error, setError] = useState<string | null>(null)
 
     const handleSearch = async (query: string) => {
@@ -19,7 +20,9 @@ export default function HomePage() {
         const request = new AbortController()
         active.current = request
         setLoading(true)
+        setThinkingStep(0)
         setError(null)
+        const thinking = window.setInterval(() => setThinkingStep(step => Math.min(step + 1, 3)), 1800)
 
         try {
             const res = await fetch(
@@ -31,6 +34,7 @@ export default function HomePage() {
         } catch (err) {
             if (!request.signal.aborted) setError('Không thể tải kết quả. Vui lòng thử lại.')
         } finally {
+            window.clearInterval(thinking)
             if (!request.signal.aborted) setLoading(false)
         }
     }
@@ -53,6 +57,7 @@ export default function HomePage() {
                     active.current?.abort()
                     setWardId(id)
                     setLoading(false)
+                    setThinkingStep(0)
                     setResult(null)
                     setError(null)
                 }} />
@@ -64,7 +69,7 @@ export default function HomePage() {
             </div>
 
             {/* Results */}
-            <SearchResults result={result} loading={loading} error={error} />
+            <SearchResults result={result} loading={loading} thinkingStep={thinkingStep} error={error} />
         </div>
     )
 }

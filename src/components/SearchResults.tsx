@@ -7,15 +7,26 @@ import { RefreshCw } from 'lucide-react'
 interface Props {
     result: (SearchResult & { isUpdating?: boolean }) | null
     loading: boolean
+    thinkingStep: number
     error: string | null
 }
 
-export default function SearchResults({ result, loading, error }: Props) {
+export default function SearchResults({ result, loading, thinkingStep, error }: Props) {
     if (loading) {
+        const steps = [
+            ['Đang hiểu món bạn muốn tìm', 'Chuẩn hóa từ khóa và khu vực'],
+            ['Đang tìm quán gần bạn', 'Đối chiếu các chi nhánh đang phục vụ'],
+            ['Đang kiểm tra giá trên từng ứng dụng', 'Kết quả sẽ hiện ngay khi sẵn sàng'],
+            ['Đang hoàn tất so sánh', 'Kiểm tra lại giá và thời điểm cập nhật'],
+        ]
         return (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 text-gray-500">
-                <RefreshCw className="w-8 h-8 animate-spin text-orange-400" />
-                <p className="text-sm">Đang tìm kiếm giá...</p>
+            <div className="thinking-panel py-12 px-6">
+                <div className="thinking-orbit"><RefreshCw className="w-6 h-6 animate-spin" /></div>
+                <p className="thinking-title">{steps[thinkingStep][0]}</p>
+                <p className="thinking-copy">{steps[thinkingStep][1]}</p>
+                <div className="thinking-progress">
+                    {steps.map((_, index) => <span key={index} className={index <= thinkingStep ? 'active' : ''} />)}
+                </div>
             </div>
         )
     }

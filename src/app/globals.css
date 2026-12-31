@@ -7,3 +7,11 @@
   --shopee: #EE4D2D;
   --be: #F5A623;
 }
+
+.thinking-panel { background: #fffdf8; border: 1px solid #f3e5d0; border-radius: 1.25rem; text-align: center; }
+.thinking-orbit { width: 3.5rem; height: 3.5rem; margin: 0 auto 1rem; display: grid; place-items: center; border-radius: 50%; color: #e76f24; background: #fff0df; }
+.thinking-title { color: #292524; font-weight: 650; font-size: 1rem; }
+.thinking-copy { color: #78716c; font-size: .875rem; margin-top: .35rem; }
+.thinking-progress { display: flex; gap: .35rem; justify-content: center; margin-top: 1.25rem; }
+.thinking-progress span { width: 2.2rem; height: .25rem; border-radius: 99px; background: #eadfd2; transition: background .3s ease; }
+.thinking-progress span.active { background: #e76f24; }

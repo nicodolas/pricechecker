@@ -26,9 +26,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <main className="max-w-4xl mx-auto px-4 py-6">
                     {children}
                 </main>
-                <footer className="border-t mt-12 py-6 text-center text-sm text-gray-500">
-                    Open source · Dữ liệu từ scraping · Không liên kết chính thức với Grab, ShopeeFood, beFood
-                </footer>
             </body>
         </html>
     )
