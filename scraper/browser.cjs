@@ -34,7 +34,8 @@ async function targets(browser){
 }
 
 async function run(){
-    const browser=await chromium.launch({channel:'chrome'})
+    const server = process.env.HTTPS_PROXY || process.env.https_proxy
+    const browser=await chromium.launch({channel:'chrome', ...(server ? {proxy:{server}} : {})})
     try {
         let count=0
         for(const url of await targets(browser)){
@@ -69,7 +70,7 @@ async function run(){
         console.log(app,{name,ward:!!address,rows:items.length,valid:items.filter(([n,p])=>n&&p).length})
         await save(app,url,name,address,jsonItems.length?jsonItems:items)
         count++
-        }catch(e){console.warn(app,e.name,'unverified menu')}
+        }catch(e){console.warn(app,e.message?.match(/net::ERR_[A-Z_]+/)?.[0] || e.name,'unverified menu')}
         finally{await page.close()}
         await new Promise(resolve=>setTimeout(resolve,2500))
         }
