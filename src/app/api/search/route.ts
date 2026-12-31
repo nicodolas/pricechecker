@@ -4,14 +4,40 @@ import {getRedis} from '@/lib/redis'
 import {or,isNull,and,eq,ilike,sql,desc} from 'drizzle-orm'
 import type {DishComparison, AppPrice, AppName, SearchResult} from '@/lib/types'
 import { sourceConfig } from '@/lib/sources'
+import { normalizeSearchText } from '@/lib/search-utils'
+
+const RATE_LIMIT = 30
+const BLOCK_SECONDS = 15 * 60
+
+async function enforceRateLimit(request: Request) {
+    const redis = getRedis()
+    if (!redis) return null
+    const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    const ip = forwarded || request.headers.get('x-real-ip') || 'unknown'
+    const blockKey = `search:block:${ip}`
+    if (await redis.get(blockKey)) return Response.json({ error: 'Bạn tìm kiếm quá nhanh. Thử lại sau 15 phút.' }, { status: 429 })
+    const countKey = `search:rate:${ip}`
+    const count = await redis.incr(countKey)
+    if (count === 1) await redis.expire(countKey, 60)
+    if (count > RATE_LIMIT) {
+        await redis.set(blockKey, '1', { ex: BLOCK_SECONDS })
+        return Response.json({ error: 'Bạn tìm kiếm quá nhanh. Thử lại sau 15 phút.' }, { status: 429 })
+    }
+    return null
+}
 
 export async function GET(req:Request) {
     const params = new URL(req.url).searchParams
-    const query = params.get('q')?.trim().normalize()
+    const rawQuery = params.get('q')?.trim().normalize()
+    const query = rawQuery ? normalizeSearchText(rawQuery) : ''
     const id = params.get('wardId') || ''
     const province = id ? locations.find(p=>Object.hasOwn(p.wards,id)) : undefined
     if (!query || query.length>100 || /[%_\\\x00]/.test(query))
         return Response.json({error:'Nhập tên món ăn hợp lệ'}, {status:400})
+    try {
+        const limited = await enforceRateLimit(req)
+        if (limited) return limited
+    } catch { console.warn('Rate limit unavailable') }
     if (id && !province) return Response.json({error:'Khu vực không hợp lệ'}, {status:400})
     const ward = province ? Object.entries(province.wards).find(([code])=>code===id)?.[1] : undefined
     const key = 'search:v3:'+id+':'+query
@@ -31,7 +57,7 @@ export async function GET(req:Request) {
             .where(and(
                 locationFilter,
                 eq(restaurants.isActive,true),eq(dishes.isAvailable,true),
-                ilike(dishes.name,'%'+query+'%')
+                sql`unaccent(lower(${dishes.name})) LIKE ${'%' + query + '%'}`
             )).orderBy(desc(dishes.lastScrapedAt),dishes.id).limit(100)
         const result:SearchResult = {
             query, provinceName:province?.name || 'Việt Nam', districtName:ward || 'Tất cả khu vực', generatedAt:new Date().toISOString(),

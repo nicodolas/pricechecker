@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 
 interface Props {
@@ -11,6 +11,14 @@ interface Props {
 
 export default function SearchBar({ onSearch, disabled, placeholder }: Props) {
     const [value, setValue] = useState('')
+    const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    useEffect(() => {
+        if (debounce.current) clearTimeout(debounce.current)
+        if (disabled || value.trim().length < 2) return
+        debounce.current = setTimeout(() => onSearch(value.trim()), 450)
+        return () => { if (debounce.current) clearTimeout(debounce.current) }
+    }, [value, disabled, onSearch])
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
