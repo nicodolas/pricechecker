@@ -7,7 +7,7 @@ import { CheckCircle2, Utensils } from 'lucide-react'
 export const metadata: Metadata = {
     title: 'PriceChecker | Tìm giá món ăn tốt nhất',
     description: 'So sánh các nguồn giá đồ ăn đã xác minh tại khu vực của bạn',
-    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://pricechecker.nekovibecoder.site'),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL?.includes('localhost') ? 'https://pricechecker.nekovibecoder.site' : (process.env.NEXT_PUBLIC_APP_URL || 'https://pricechecker.nekovibecoder.site')),
     icons: { icon: '/logo.svg', apple: '/logo.svg' },
     openGraph: {
         title: 'PriceChecker | Tìm giá món ăn tốt nhất',
