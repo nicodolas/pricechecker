@@ -1,7 +1,1 @@
-{
-    "functions": {
-        "src/app/api/cron/scrape/route.ts": {
-            "maxDuration": 60
-        }
-    }
-}
+{}

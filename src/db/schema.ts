@@ -21,7 +21,7 @@ export const districts = pgTable('districts', {
 export const restaurants = pgTable('restaurants', {
     id: uuid('id').defaultRandom().primaryKey(),
     name: text('name').notNull(),
-    app: text('app').notNull(), // 'grab' | 'shopee' | 'baemin'
+    app: text('app').notNull(), // 'grab' | 'shopee' | 'be'
     appRestaurantId: text('app_restaurant_id').notNull(), // ID gốc trên app
     districtId: integer('district_id').references(() => districts.id).notNull(),
     address: text('address'),
@@ -63,6 +63,8 @@ export const dishMappings = pgTable('dish_mappings', {
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow(),
 })
+
+
 
 // Lịch sử giá
 export const priceHistory = pgTable('price_history', {

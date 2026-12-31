@@ -1,4 +1,4 @@
-export type AppName = 'grab' | 'shopee' | 'baemin'
+export type AppName = 'grab' | 'shopee' | 'be'
 
 export interface AppPrice {
     app: AppName
@@ -52,9 +52,9 @@ export const APP_CONFIG: Record<AppName, { label: string; color: string; logo: s
         color: '#EE4D2D',
         logo: '/logos/shopee.svg',
     },
-    baemin: {
-        label: 'Baemin',
-        color: '#3AC5C0',
-        logo: '/logos/baemin.svg',
+    be: {
+        label: 'beFood',
+        color: '#F5A623',
+        logo: '/logos/be.svg',
     },
 }

@@ -33,8 +33,8 @@ export default function SearchResults({ result, loading, error }: Props) {
         return (
             <div className="text-center py-16 text-gray-400">
                 <p className="text-4xl mb-3">🍜</p>
-                <p className="font-medium text-gray-600">Chọn quận và tìm kiếm món ăn</p>
-                <p className="text-sm mt-1">So sánh giá trên Grab, ShopeeFood và Baemin</p>
+                <p className="font-medium text-gray-600">Chọn phường, xã và tìm kiếm món ăn</p>
+                <p className="text-sm mt-1">So sánh giá trên Grab, ShopeeFood và beFood</p>
             </div>
         )
     }
@@ -76,7 +76,7 @@ export default function SearchResults({ result, loading, error }: Props) {
             <div className="flex items-center justify-between text-sm text-gray-500">
                 <span>
                     Tìm thấy <strong className="text-gray-800">{result.dishes.length}</strong> kết quả
-                    cho "{result.query}" tại {result.districtName}
+                    cho “{result.query}” tại {result.districtName}
                 </span>
                 <span className="text-xs">
                     {new Date(result.generatedAt).toLocaleTimeString('vi-VN')}

@@ -120,6 +120,7 @@ class ShopeeFoodWorker(BaseWorker):
 
                     dishes.append(DishData(
                         restaurant_name=restaurant_name,
+                        address=restaurant.get('address'),
                         app_restaurant_id=restaurant_id,
                         dish_name=dish.get('name', ''),
                         price=int(price),

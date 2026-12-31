@@ -1,6 +1,6 @@
 """
 Base class cho tất cả scraper workers.
-Mỗi app (Grab, ShopeeFood, Baemin) kế thừa class này.
+Mỗi app (Grab, ShopeeFood, beFood) kế thừa class này.
 """
 
 import os
@@ -30,6 +30,7 @@ class DishData:
         price: int,
         original_price: Optional[int] = None,
         image_url: Optional[str] = None,
+        address: Optional[str] = None,
         deep_link: Optional[str] = None,
     ):
         self.restaurant_name = restaurant_name
@@ -38,6 +39,7 @@ class DishData:
         self.price = price
         self.original_price = original_price
         self.image_url = image_url
+        self.address = address if isinstance(address, str) else None
         self.deep_link = deep_link
 
 
@@ -45,7 +47,7 @@ class BaseWorker(ABC):
     """
     Base scraper worker. Implement scrape_district() trong subclass.
     """
-    app_name: str  # 'grab' | 'shopee' | 'baemin'
+    app_name: str  # 'grab' | 'shopee' | 'be'
 
     def __init__(self):
         self.logger = logging.getLogger(self.__class__.__name__)
@@ -83,12 +85,12 @@ class BaseWorker(ABC):
             for dish in dishes:
                 # Upsert nhà hàng
                 cur.execute("""
-                    INSERT INTO restaurants (name, app, app_restaurant_id, district_id, is_active, updated_at)
-                    VALUES (%s, %s, %s, %s, true, NOW())
+                    INSERT INTO restaurants (name, app, app_restaurant_id, district_id, address, is_active, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, true, NOW())
                     ON CONFLICT (app, app_restaurant_id)
-                    DO UPDATE SET name = EXCLUDED.name, updated_at = NOW()
+                    DO UPDATE SET address = COALESCE(EXCLUDED.address, restaurants.address), name = EXCLUDED.name, updated_at = NOW()
                     RETURNING id
-                """, (dish.restaurant_name, self.app_name, dish.app_restaurant_id, district_id))
+                """, (dish.restaurant_name, self.app_name, dish.app_restaurant_id, district_id, dish.address))
 
                 restaurant_id = cur.fetchone()[0]
 

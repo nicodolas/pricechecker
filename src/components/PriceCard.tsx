@@ -9,7 +9,7 @@ interface Props {
     dish: DishComparison
 }
 
-const APP_ORDER: AppName[] = ['grab', 'shopee', 'baemin']
+const APP_ORDER: AppName[] = ['grab', 'shopee', 'be']
 
 function formatPrice(price: number | null) {
     if (price === null) return '—'

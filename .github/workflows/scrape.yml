@@ -5,6 +5,10 @@ on:
     - cron: '*/15 * * * *'
   workflow_dispatch:
 
+concurrency:
+  group: food-price-scrape
+  cancel-in-progress: false
+
 jobs:
   scrape:
     runs-on: ubuntu-latest
@@ -49,3 +53,7 @@ jobs:
         run: |
           cd scraper
           python scheduler.py --once --district-id ${{ matrix.district_id }}
+
+      - name: Report status
+        if: always()
+        run: echo "district=${{ matrix.district_id }} status=${{ job.status }}"

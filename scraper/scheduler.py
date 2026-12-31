@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from grab_worker import GrabWorker
 from shopee_worker import ShopeeFoodWorker
-from baemin_worker import BaeminWorker
+from be_worker import BeFoodWorker
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
@@ -37,7 +37,7 @@ def get_active_district_ids() -> list[int]:
 
 def run_district(district_id: int):
     """Chạy 3 workers cho 1 quận."""
-    workers = [GrabWorker(), ShopeeFoodWorker(), BaeminWorker()]
+    workers = [GrabWorker(), ShopeeFoodWorker(), BeFoodWorker()]
     logger.info(f"Scraping district {district_id}...")
 
     with ThreadPoolExecutor(max_workers=3) as executor:

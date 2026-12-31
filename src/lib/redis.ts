@@ -1,9 +1,13 @@
 import { Redis } from '@upstash/redis'
+import { getEnv, hasRedisConfig } from './env'
 
-export const redis = new Redis({
-    url: process.env.UPSTASH_REDIS_REST_URL!,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-})
+let client: Redis | null | undefined
+export function getRedis(): Redis | null {
+    if (client !== undefined) return client
+    if (!hasRedisConfig()) return (client = null)
+    const env = getEnv()
+    return (client = new Redis({ url: env.UPSTASH_REDIS_REST_URL!, token: env.UPSTASH_REDIS_REST_TOKEN! }))
+}
 
 // TTL 30 phút
 export const CACHE_TTL = 60 * 30
@@ -12,7 +16,7 @@ export const CACHE_TTL = 60 * 30
 export const cacheKeys = {
     // Giá theo quận + tên món
     searchResults: (districtId: number, query: string) =>
-        `search:${districtId}:${query.toLowerCase().trim()}`,
+        `search:v2:${districtId}:${encodeURIComponent(query.toLowerCase().trim())}`,
 
     // Danh sách quận theo tỉnh
     districts: (provinceId: number) =>

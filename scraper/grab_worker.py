@@ -168,6 +168,7 @@ class GrabWorker(BaseWorker):
 
                     dishes.append(DishData(
                         restaurant_name=restaurant_name,
+                        address=merchant.get('address'),
                         app_restaurant_id=str(restaurant_id),
                         dish_name=item.get('name', ''),
                         price=int(price),

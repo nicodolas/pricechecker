@@ -1,99 +1,43 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { db, dishes, restaurants, districts, provinces } from '@/db'
-import { redis, cacheKeys } from '@/lib/redis'
-import { eq, and, ilike } from 'drizzle-orm'
-import type { DishComparison, AppPrice, AppName, SearchResult } from '@/lib/types'
-import { MOCK_DISTRICTS, filterMockResults } from '@/lib/mock-data'
+import {getDb, dishes, restaurants, districts, provinces} from '@/db'
+import locations from '@/lib/locations.json'
+import {getRedis} from '@/lib/redis'
+import {and,eq,ilike,inArray,sql,desc} from 'drizzle-orm'
+import type {DishComparison, AppPrice, AppName, SearchResult} from '@/lib/types'
 
-// Cache search results 15 phút
-const SEARCH_CACHE_TTL = 60 * 15
-
-export async function GET(req: NextRequest) {
-    const { searchParams } = new URL(req.url)
-    const query = searchParams.get('q') || ''
-    const districtId = parseInt(searchParams.get('districtId') || '0')
-
-    if (!query || !districtId) {
-        return NextResponse.json({ error: 'Thiếu query hoặc districtId' }, { status: 400 })
-    }
-
-    // Dev mode: trả mock data
-    if (process.env.NODE_ENV === 'development') {
-        const result = filterMockResults(query, districtId, MOCK_DISTRICTS)
-        return NextResponse.json(result)
-    }
-
-    // Check cache
-    const cacheKey = cacheKeys.searchResults(districtId, query)
+export async function GET(req:Request) {
+    const params = new URL(req.url).searchParams
+    const query = params.get('q')?.trim().normalize()
+    const id = params.get('wardId') || ''
+    const province = locations.find(p=>Object.hasOwn(p.wards,id))
+    if (!province || !query || query.length>100 || /[%_\\\x00]/.test(query))
+        return Response.json({error:'Kiểm tra tên món và khu vực'}, {status:400})
+    const ward = Object.entries(province.wards).find(([code])=>code===id)?.[1]
+    if (!ward) return Response.json({error:'Phường không hợp lệ'}, {status:400})
+    const key = 'ward:v1:'+id+':'+query
     try {
-        const cached = await redis.get<SearchResult>(cacheKey)
-        if (cached) return NextResponse.json({ ...cached, fromCache: true })
-    } catch (_) { }
-
-    // Query DB
-    return await queryAndRespond(districtId, query, cacheKey)
-}
-
-async function queryAndRespond(districtId: number, query: string, cacheKey: string): Promise<NextResponse> {
+        const cached = await getRedis()?.get<SearchResult>(key)
+        if (cached) return Response.json(cached)
+    } catch { console.warn('Cache unavailable') }
     try {
-        const districtRows = await db
-            .select({ id: districts.id, name: districts.name, provinceId: districts.provinceId })
-            .from(districts)
-            .where(eq(districts.id, districtId))
-            .limit(1)
-
-        if (!districtRows.length) {
-            return NextResponse.json({ error: 'Không tìm thấy quận' }, { status: 404 })
+        const rows = await getDb().select({dishes,restaurants}).from(dishes)
+            .innerJoin(restaurants,eq(dishes.restaurantId,restaurants.id))
+            .innerJoin(districts,eq(restaurants.districtId,districts.id))
+            .innerJoin(provinces,eq(districts.provinceId,provinces.id))
+            .where(and(
+                ilike(provinces.name,'%'+province.name),
+                sql`lower(${ward}) = ANY(regexp_split_to_array(lower(trim(${restaurants.address})), '[[:space:]]*,[[:space:]]*'))`,
+                eq(restaurants.isActive,true),eq(dishes.isAvailable,true),
+                inArray(restaurants.app,['grab','shopee','be']),
+                ilike(dishes.name,'%'+query+'%')
+            )).orderBy(desc(dishes.lastScrapedAt),dishes.id).limit(100)
+        const result:SearchResult = {
+            query, provinceName:province.name, districtName:ward, generatedAt:new Date().toISOString(),
+            dishes:buildComparisons(rows.map(r=>r.dishes),Object.fromEntries(rows.map(r=>[r.restaurants.id,r.restaurants])))
         }
-        const district = districtRows[0]
-
-        const provinceRows = await db
-            .select({ name: provinces.name })
-            .from(provinces)
-            .where(eq(provinces.id, district.provinceId))
-            .limit(1)
-        const provinceName = provinceRows[0]?.name || ''
-
-        // Tìm món khớp tên trong quận
-        const rows = await db
-            .select()
-            .from(dishes)
-            .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-            .where(
-                and(
-                    eq(restaurants.districtId, districtId),
-                    eq(dishes.isAvailable, true),
-                    ilike(dishes.name, `%${query}%`)
-                )
-            )
-            .limit(60)
-
-        const dishList = rows.map((r) => ({ ...r.dishes }))
-        const restaurantMap = Object.fromEntries(
-            rows.map((r) => [r.restaurants.id, r.restaurants])
-        )
-
-        const comparisons = buildComparisons(dishList, restaurantMap)
-
-        const result: SearchResult = {
-            dishes: comparisons,
-            districtName: district.name,
-            provinceName,
-            query,
-            generatedAt: new Date().toISOString(),
-        }
-
-        // Cache nếu có kết quả
-        if (comparisons.length > 0) {
-            try {
-                await redis.set(cacheKey, result, { ex: SEARCH_CACHE_TTL })
-            } catch (_) { }
-        }
-
-        return NextResponse.json(result)
-    } catch (err) {
-        console.error('[/api/search]', err)
-        return NextResponse.json({ error: 'Lỗi server', detail: String(err) }, { status: 500 })
+        try { await getRedis()?.set(key,result,{ex:60}) } catch { console.warn('Cache write failed') }
+        return Response.json(result)
+    } catch {
+        return Response.json({error:'Không tải được giá'}, {status:503})
     }
 }
 
@@ -106,14 +50,14 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
         const restaurant = restaurantMap[dish.restaurantId]
         if (!restaurant) continue
 
-        const key = `${restaurant.name}::${dish.name}`
+        const key = `${restaurant.name}::${restaurant.address}::${dish.name}`
         const app = restaurant.app as AppName
         const lastScraped = dish.lastScrapedAt ? new Date(dish.lastScrapedAt) : null
         const isStale = lastScraped ? now.getTime() - lastScraped.getTime() > FIFTEEN_MIN : true
 
         const price: AppPrice = {
             app,
-            appLabel: app === 'grab' ? 'GrabFood' : app === 'shopee' ? 'ShopeeFood' : 'Baemin',
+            appLabel: app === 'grab' ? 'GrabFood' : app === 'shopee' ? 'ShopeeFood' : 'beFood',
             price: dish.price,
             originalPrice: dish.originalPrice,
             dishName: dish.name,
@@ -123,7 +67,7 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
         }
 
         if (grouped.has(key)) {
-            grouped.get(key)!.prices.push(price)
+            if (!grouped.get(key)!.prices.some(p=>p.app===app)) grouped.get(key)!.prices.push(price)
         } else {
             grouped.set(key, {
                 canonicalName: dish.name,
@@ -137,8 +81,8 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
     }
 
     for (const comparison of Array.from(grouped.values())) {
-        const validPrices = comparison.prices.filter((p: AppPrice) => p.price !== null)
-        if (validPrices.length > 0) {
+        const validPrices = comparison.prices.filter((p: AppPrice) => p.price !== null && !p.isStale)
+        if (new Set(validPrices.map(p=>p.app)).size > 1) {
             const min = Math.min(...validPrices.map((p: AppPrice) => p.price!))
             comparison.cheapestApp = validPrices.find((p: AppPrice) => p.price === min)?.app || null
         }
