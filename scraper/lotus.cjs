@@ -25,8 +25,10 @@ function parseMenu(html) {
 
 async function run() {
     const response = await fetch(SOURCE_URL, { signal: AbortSignal.timeout(30000) })
+    console.log(`Lotus HTTP ${response.status}`)
     if (!response.ok) throw Error(`Lotus HTTP ${response.status}`)
     const items = parseMenu(await response.text())
+    console.log(`Lotus parsed ${items.length} items for ${RESTAURANT.address}`)
     if (!items.length) throw Error('Lotus menu is empty or changed')
     await save('lotus', RESTAURANT.url, RESTAURANT.name, RESTAURANT.address, items)
     console.log(`Lotus: imported ${items.length} items`)
