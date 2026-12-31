@@ -15,7 +15,10 @@ export async function GET() {
         (select count(*)::int from dishes where is_available = true) as dishes,
         (select max(last_scraped_at)::text from dishes) as latest_scrape
     `)
-    const row = (rows as unknown as Array<{ restaurants?: number; dishes?: number; latest_scrape?: string | null }>)[0]
+    const result = rows as unknown as {
+      rows?: Array<{ restaurants?: number; dishes?: number; latest_scrape?: string | null }>
+    }
+    const row = result.rows?.[0]
     data = {
       restaurants: row?.restaurants ?? 0,
       dishes: row?.dishes ?? 0,
