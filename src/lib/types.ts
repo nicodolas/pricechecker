@@ -1,4 +1,6 @@
-export type AppName = 'grab' | 'shopee' | 'be'
+import { sourceConfig, type SourceId } from './sources'
+
+export type AppName = SourceId
 
 export interface AppPrice {
     app: AppName
@@ -46,20 +48,6 @@ export interface District {
     provinceId: number
 }
 
-export const APP_CONFIG: Record<AppName, { label: string; color: string; logo: string }> = {
-    grab: {
-        label: 'GrabFood',
-        color: '#00B14F',
-        logo: '/logos/grab.svg',
-    },
-    shopee: {
-        label: 'ShopeeFood',
-        color: '#EE4D2D',
-        logo: '/logos/shopee.svg',
-    },
-    be: {
-        label: 'beFood',
-        color: '#F5A623',
-        logo: '/logos/be.svg',
-    },
-}
+export const APP_CONFIG = new Proxy({}, {
+    get: (_target, source: string) => sourceConfig(source),
+}) as Record<AppName, ReturnType<typeof sourceConfig>>

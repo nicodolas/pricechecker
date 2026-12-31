@@ -3,13 +3,14 @@
 import { Clock, AlertCircle } from 'lucide-react'
 import type { DishComparison, AppName } from '@/lib/types'
 import { APP_CONFIG } from '@/lib/types'
+import { SOURCES } from '@/lib/sources'
 import { clsx } from 'clsx'
 
 interface Props {
     dish: DishComparison
 }
 
-const APP_ORDER: AppName[] = ['grab', 'shopee', 'be']
+const APP_ORDER: AppName[] = SOURCES.map(source => source.id)
 
 function formatPrice(price: number | null) {
     if (price === null) return '—'

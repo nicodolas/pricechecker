@@ -56,7 +56,7 @@ export default function HomePage() {
                     Tìm app giao đồ ăn rẻ nhất 🎯
                 </h2>
                 <p className="text-gray-500 mt-2 text-sm">
-                    So sánh giá niêm yết trên GrabFood, ShopeeFood và beFood
+                    So sánh mọi nguồn giá đã xác minh tại khu vực của bạn
                 </p>
             </div>
 

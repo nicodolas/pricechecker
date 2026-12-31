@@ -1,8 +1,9 @@
 import {getDb, dishes, restaurants, districts, provinces} from '@/db'
 import locations from '@/lib/locations.json'
 import {getRedis} from '@/lib/redis'
-import {or,isNull,and,eq,ilike,inArray,sql,desc} from 'drizzle-orm'
+import {or,isNull,and,eq,ilike,sql,desc} from 'drizzle-orm'
 import type {DishComparison, AppPrice, AppName, SearchResult} from '@/lib/types'
+import { sourceConfig } from '@/lib/sources'
 
 export async function GET(req:Request) {
     const params = new URL(req.url).searchParams
@@ -27,7 +28,6 @@ export async function GET(req:Request) {
                 or(eq(restaurants.wardCode,id),and(isNull(restaurants.wardCode),ilike(provinces.name,'%'+province.name),
                 sql`lower(${ward}) = ANY(regexp_split_to_array(lower(trim(${restaurants.address})), '[[:space:]]*,[[:space:]]*'))`)),
                 eq(restaurants.isActive,true),eq(dishes.isAvailable,true),
-                inArray(restaurants.app,['grab','shopee','be']),
                 ilike(dishes.name,'%'+query+'%')
             )).orderBy(desc(dishes.lastScrapedAt),dishes.id).limit(100)
         const result:SearchResult = {
@@ -57,7 +57,7 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
 
         const price: AppPrice = {
             app,
-            appLabel: app === 'grab' ? 'GrabFood' : app === 'shopee' ? 'ShopeeFood' : 'beFood',
+            appLabel: sourceConfig(app).label,
             price: dish.price,
             originalPrice: dish.originalPrice,
             dishName: dish.name,
