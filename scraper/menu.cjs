@@ -3,9 +3,9 @@ const {neon}=require('@neondatabase/serverless')
 
 async function save(app,url,name,address,items) {
     const menu = new Map()
-    for (const [dish,price] of items) {
+    for (const [dish,price,originalPrice] of items) {
         if (dish?.trim() && Number.isSafeInteger(price) && price>0)
-            menu.set(dish.trim(), price)
+            menu.set(dish.trim(), {price, originalPrice: Number.isSafeInteger(originalPrice) && originalPrice > price ? originalPrice : null})
     }
     const ward=wardOf(address)
     if (!name || !menu.size || !ward) throw Error('Missing menu or ward')
@@ -19,9 +19,9 @@ async function save(app,url,name,address,items) {
             RETURNING id
         ), updated AS (
             INSERT INTO dishes(restaurant_id,name,price,deep_link,last_scraped_at)
-            SELECT shop.id,item.key,item.value::integer,${url},now()
+            SELECT shop.id,item.key,(item.value->>'price')::integer,(item.value->>'originalPrice')::integer,${url},now()
             FROM shop,jsonb_each_text(${JSON.stringify(Object.fromEntries(menu))}::jsonb) item
-            ON CONFLICT(restaurant_id,name) DO UPDATE SET price=excluded.price,
+            ON CONFLICT(restaurant_id,name) DO UPDATE SET price=excluded.price,original_price=excluded.original_price,
                 is_available=true,last_scraped_at=now()
             RETURNING id,price,name
         ), history AS (
