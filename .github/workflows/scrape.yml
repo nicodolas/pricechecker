@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scraper/**', '.github/workflows/scrape.yml']
+    paths: ['scraper/**', 'scripts/**', '.github/workflows/scrape.yml']
 permissions:
   contents: read
 concurrency:
