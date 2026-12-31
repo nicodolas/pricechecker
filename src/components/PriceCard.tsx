@@ -84,9 +84,14 @@ export default function PriceCard({ dish }: Props) {
                                     </span>
 
                                     {priceData.originalPrice && priceData.originalPrice > (priceData.price || 0) && (
-                                        <span className="text-xs text-gray-400 line-through">
-                                            {formatPrice(priceData.originalPrice)}
-                                        </span>
+                                        <>
+                                            <span className="text-xs text-gray-400 line-through">
+                                                {formatPrice(priceData.originalPrice)}
+                                            </span>
+                                            <span className="text-xs font-medium text-red-600">
+                                                Giảm {Math.round((1 - priceData.price! / priceData.originalPrice) * 100)}%
+                                            </span>
+                                        </>
                                     )}
 
                                     <span className={clsx(

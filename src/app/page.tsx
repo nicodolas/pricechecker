@@ -5,6 +5,7 @@ import LocationPicker from '@/components/LocationPicker'
 import SearchBar from '@/components/SearchBar'
 import SearchResults from '@/components/SearchResults'
 import type { SearchResult } from '@/lib/types'
+import { FOOD_SUGGESTIONS } from '@/lib/suggestions'
 
 export default function HomePage() {
     const [wardId, setWardId] = useState('')
@@ -67,6 +68,26 @@ export default function HomePage() {
                     placeholder={wardId ? 'Nhập tên món ăn' : 'Chọn khu vực trước'}
                 />
             </div>
+
+            <section aria-labelledby="suggestions-title" className="space-y-2">
+                <div className="flex items-center justify-between">
+                    <h3 id="suggestions-title" className="text-sm font-semibold text-gray-800">Gợi ý món phổ biến</h3>
+                    <span className="text-xs text-gray-400">Chọn để tìm nhanh</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {FOOD_SUGGESTIONS.map((suggestion) => (
+                        <button
+                            key={suggestion.slug}
+                            type="button"
+                            disabled={!wardId || loading}
+                            onClick={() => void handleSearch(suggestion.query)}
+                            className="rounded-full border border-orange-100 bg-orange-50 px-3 py-2 text-sm text-gray-700 transition hover:border-orange-300 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <span aria-hidden="true">{suggestion.emoji}</span> {suggestion.label}
+                        </button>
+                    ))}
+                </div>
+            </section>
 
             {/* Results */}
             <SearchResults result={result} loading={loading} thinkingStep={thinkingStep} error={error} />
