@@ -30,7 +30,7 @@ async function run() {
     const items = parseMenu(await response.text())
     console.log(`Lotus parsed ${items.length} items for ${RESTAURANT.address}`)
     if (!items.length) throw Error('Lotus menu is empty or changed')
-    await save('lotus', RESTAURANT.url, RESTAURANT.name, RESTAURANT.address, items)
+    await save('lotus', RESTAURANT.url, RESTAURANT.name, RESTAURANT.address, items, '70101065')
     console.log(`Lotus: imported ${items.length} items`)
 }
 

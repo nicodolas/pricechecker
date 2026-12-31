@@ -1,13 +1,13 @@
 const {wardOf,branch}=require('./catalog.cjs')
 const {neon}=require('@neondatabase/serverless')
 
-async function save(app,url,name,address,items) {
+async function save(app,url,name,address,items,verifiedWardCode) {
     const menu = new Map()
     for (const [dish,price,originalPrice] of items) {
         if (dish?.trim() && Number.isSafeInteger(price) && price>0)
             menu.set(dish.trim(), {price, originalPrice: Number.isSafeInteger(originalPrice) && originalPrice > price ? originalPrice : null})
     }
-    const ward=wardOf(address)
+    const ward=wardOf(address) || (verifiedWardCode ? { id: verifiedWardCode, name: '' } : undefined)
     if (!name || !menu.size || !ward) throw Error('Missing menu or ward')
     const sql=neon(process.env.DATABASE_URL)
     const rows=await sql`
