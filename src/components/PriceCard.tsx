@@ -1,6 +1,7 @@
 'use client'
 
 import { Clock, AlertCircle } from 'lucide-react'
+import { useState } from 'react'
 import type { DishComparison, AppName } from '@/lib/types'
 import { APP_CONFIG } from '@/lib/types'
 import { clsx } from 'clsx'
@@ -25,6 +26,7 @@ function timeAgo(isoString: string | null) {
 }
 
 export default function PriceCard({ dish }: Props) {
+    const [imageFailed, setImageFailed] = useState(false)
     const priceMap = Object.fromEntries(dish.prices.map((p) => [p.app, p]))
     const appOrder = dish.prices.map((price) => price.app)
 
@@ -32,6 +34,15 @@ export default function PriceCard({ dish }: Props) {
         <div className="border rounded-2xl bg-white overflow-hidden shadow-sm hover:shadow-md transition">
             {/* Header */}
             <div className="px-4 pt-4 pb-3 border-b bg-gray-50">
+                {dish.prices.find(price => price.imageUrl)?.imageUrl && !imageFailed && (
+                    <img
+                        src={dish.prices.find(price => price.imageUrl)?.imageUrl || ''}
+                        alt=""
+                        loading="lazy"
+                        className="mb-3 h-32 w-full rounded-xl object-cover bg-slate-100"
+                        onError={() => setImageFailed(true)}
+                    />
+                )}
                 <h3 className="font-semibold text-gray-900 text-base">{dish.canonicalName}</h3>
                 <p className="text-sm text-gray-500 mt-0.5">{dish.restaurantName}</p>
                 {dish.restaurantAddress && (

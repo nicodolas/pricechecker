@@ -3,9 +3,9 @@ const {neon}=require('@neondatabase/serverless')
 
 async function save(app,url,name,address,items,verifiedWardCode) {
     const menu = new Map()
-    for (const [dish,price,originalPrice] of items) {
+    for (const [dish,price,originalPrice,imageUrl] of items) {
         if (dish?.trim() && Number.isSafeInteger(price) && price>0)
-            menu.set(dish.trim(), {price, originalPrice: Number.isSafeInteger(originalPrice) && originalPrice > price ? originalPrice : null})
+            menu.set(dish.trim(), {price, originalPrice: Number.isSafeInteger(originalPrice) && originalPrice > price ? originalPrice : null, imageUrl: typeof imageUrl === 'string' ? imageUrl : null})
     }
     const ward=wardOf(address) || (verifiedWardCode ? { id: verifiedWardCode, name: '' } : undefined)
     if (!name || !menu.size || !ward) throw Error('Missing menu or ward')
@@ -18,10 +18,10 @@ async function save(app,url,name,address,items,verifiedWardCode) {
                 ward_code=excluded.ward_code,branch_key=excluded.branch_key,address=excluded.address,name=excluded.name,updated_at=now(),is_active=true
             RETURNING id
         ), updated AS (
-            INSERT INTO dishes(restaurant_id,name,price,original_price,deep_link,last_scraped_at)
-            SELECT shop.id,item.key,(item.value->>'price')::integer,(item.value->>'originalPrice')::integer,${url},now()
+            INSERT INTO dishes(restaurant_id,name,price,original_price,image_url,deep_link,last_scraped_at)
+            SELECT shop.id,item.key,(item.value->>'price')::integer,(item.value->>'originalPrice')::integer,(item.value->>'imageUrl'),${url},now()
             FROM shop,jsonb_each(${JSON.stringify(Object.fromEntries(menu))}::jsonb) item
-            ON CONFLICT(restaurant_id,name) DO UPDATE SET price=excluded.price,original_price=excluded.original_price,
+            ON CONFLICT(restaurant_id,name) DO UPDATE SET price=excluded.price,original_price=excluded.original_price,image_url=COALESCE(excluded.image_url,dishes.image_url),
                 is_available=true,last_scraped_at=now()
             RETURNING id,price,name
         ), history AS (

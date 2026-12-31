@@ -9,6 +9,7 @@ export interface AppPrice {
     originalPrice?: number | null
     dishName: string
     deepLink: string | null
+    imageUrl?: string | null
     lastScrapedAt: string | null
     isStale: boolean // true nếu dữ liệu > 1 giờ
 }

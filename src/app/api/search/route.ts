@@ -91,6 +91,7 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
             originalPrice: dish.originalPrice,
             dishName: dish.name,
             deepLink: dish.deepLink,
+            imageUrl: dish.imageUrl,
             lastScrapedAt: dish.lastScrapedAt?.toISOString?.() || null,
             isStale,
         }

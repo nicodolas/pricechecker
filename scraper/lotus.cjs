@@ -14,11 +14,14 @@ function parseMenu(html) {
         const block = match[0]
         const rawName = block.match(/class="btn-addcart"[^>]*>([\s\S]*?)<\/a>/)?.[1]
         const name = rawName?.match(/alt="([^"]+)"/)?.[1] || rawName
+        const image = rawName?.match(/src="([^"]+)"/)?.[1]
         const price = match[2].replace(/<[^>]+>/g, ' ').match(/[0-9][0-9.,]*\s*₫/)
         if (!name || !price) continue
         const amount = Number(price[0].replace(/[^0-9]/g, ''))
         if (Number.isSafeInteger(amount) && amount > 0) {
-            items.push([name.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), amount, null])
+            const cleanName = name.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+            const imageUrl = image ? (image.startsWith('//') ? `https:${image}` : image) : null
+            if (cleanName) items.push([cleanName, amount, null, imageUrl])
         }
     }
     return items
