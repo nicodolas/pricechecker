@@ -25,7 +25,6 @@ export default function HomePage() {
     }, [])
 
     const handleSearch = async (query: string) => {
-        if (!wardId) return
         active.current?.abort()
         const request = new AbortController()
         active.current = request
@@ -36,7 +35,7 @@ export default function HomePage() {
 
         try {
             const res = await fetch(
-                `/api/search?q=${encodeURIComponent(query)}&wardId=${wardId}`, { signal: request.signal }
+                `/api/search?q=${encodeURIComponent(query)}${wardId ? `&wardId=${wardId}` : ''}`, { signal: request.signal }
             )
             if (!res.ok) throw new Error('Lỗi tìm kiếm')
             const data = await res.json()
@@ -64,7 +63,7 @@ export default function HomePage() {
 
             {/* Controls */}
             <div className="search-panel">
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MapPin className="w-4 h-4 text-orange-500" aria-hidden="true" /> Khu vực và món ăn</div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MapPin className="w-4 h-4 text-orange-500" aria-hidden="true" /> Tìm món ăn</div>
                 <LocationPicker onChange={id=>{
                     active.current?.abort()
                     setWardId(id)
@@ -75,8 +74,7 @@ export default function HomePage() {
                 }} />
                 <SearchBar
                     onSearch={handleSearch}
-                    disabled={!wardId}
-                    placeholder={wardId ? 'Nhập tên món ăn' : 'Chọn khu vực trước'}
+                    placeholder="Ví dụ: cơm tấm, bún bò, trà sữa"
                 />
             </div>
 

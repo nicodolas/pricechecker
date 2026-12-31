@@ -9,29 +9,32 @@ export async function GET(req:Request) {
     const params = new URL(req.url).searchParams
     const query = params.get('q')?.trim().normalize()
     const id = params.get('wardId') || ''
-    const province = locations.find(p=>Object.hasOwn(p.wards,id))
-    if (!province || !query || query.length>100 || /[%_\\\x00]/.test(query))
-        return Response.json({error:'Kiểm tra tên món và khu vực'}, {status:400})
-    const ward = Object.entries(province.wards).find(([code])=>code===id)?.[1]
-    if (!ward) return Response.json({error:'Phường không hợp lệ'}, {status:400})
-    const key = 'ward:v2:'+id+':'+query
+    const province = id ? locations.find(p=>Object.hasOwn(p.wards,id)) : undefined
+    if (!query || query.length>100 || /[%_\\\x00]/.test(query))
+        return Response.json({error:'Nhập tên món ăn hợp lệ'}, {status:400})
+    if (id && !province) return Response.json({error:'Khu vực không hợp lệ'}, {status:400})
+    const ward = province ? Object.entries(province.wards).find(([code])=>code===id)?.[1] : undefined
+    const key = 'search:v3:'+id+':'+query
     try {
         const cached = await getRedis()?.get<SearchResult>(key)
         if (cached) return Response.json(cached)
     } catch { console.warn('Cache unavailable') }
     try {
+        const locationFilter = id && province && ward
+            ? or(eq(restaurants.wardCode,id),and(isNull(restaurants.wardCode),ilike(provinces.name,'%'+province.name),
+                sql`lower(${ward}) = ANY(regexp_split_to_array(lower(trim(${restaurants.address})), '[[:space:]]*,[[:space:]]*'))`))
+            : undefined
         const rows = await getDb().select({dishes,restaurants}).from(dishes)
             .innerJoin(restaurants,eq(dishes.restaurantId,restaurants.id))
             .leftJoin(districts,eq(restaurants.districtId,districts.id))
             .leftJoin(provinces,eq(districts.provinceId,provinces.id))
             .where(and(
-                or(eq(restaurants.wardCode,id),and(isNull(restaurants.wardCode),ilike(provinces.name,'%'+province.name),
-                sql`lower(${ward}) = ANY(regexp_split_to_array(lower(trim(${restaurants.address})), '[[:space:]]*,[[:space:]]*'))`)),
+                locationFilter,
                 eq(restaurants.isActive,true),eq(dishes.isAvailable,true),
                 ilike(dishes.name,'%'+query+'%')
             )).orderBy(desc(dishes.lastScrapedAt),dishes.id).limit(100)
         const result:SearchResult = {
-            query, provinceName:province.name, districtName:ward, generatedAt:new Date().toISOString(),
+            query, provinceName:province?.name || 'Việt Nam', districtName:ward || 'Tất cả khu vực', generatedAt:new Date().toISOString(),
             dishes:buildComparisons(rows.map(r=>r.dishes),Object.fromEntries(rows.map(r=>[r.restaurants.id,r.restaurants])))
         }
         try { await getRedis()?.set(key,result,{ex:60}) } catch { console.warn('Cache write failed') }
