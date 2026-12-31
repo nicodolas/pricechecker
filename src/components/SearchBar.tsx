@@ -18,7 +18,7 @@ export default function SearchBar({ onSearch, disabled, placeholder }: Props) {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="flex gap-2">
+        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2" role="search">
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -27,13 +27,14 @@ export default function SearchBar({ onSearch, disabled, placeholder }: Props) {
                     onChange={(e) => setValue(e.target.value)}
                     placeholder={placeholder || 'Tìm món ăn, nhà hàng...'}
                     disabled={disabled}
-                    className="w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 disabled:bg-gray-50 disabled:text-gray-400"
+                    aria-label="Tên món ăn cần tìm"
+                    className="search-input w-full pl-10 pr-4 py-3 text-sm focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
                 />
             </div>
             <button
                 type="submit"
                 disabled={disabled || !value.trim()}
-                className="px-5 py-3 bg-orange-500 text-white rounded-xl font-medium text-sm hover:bg-orange-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="search-button px-5 py-3 text-white rounded-xl font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 Tìm
             </button>

@@ -1,29 +1,31 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { CheckCircle2, Utensils } from 'lucide-react'
 
 
 
 export const metadata: Metadata = {
-    title: 'So Sánh Giá Đồ Ăn | Grab vs ShopeeFood vs beFood',
-    description: 'So sánh giá đồ ăn trên Grab, ShopeeFood và beFood để tìm app rẻ nhất cho bạn',
+    title: 'PriceChecker | Tìm giá món ăn tốt nhất',
+    description: 'So sánh các nguồn giá đồ ăn đã xác minh tại khu vực của bạn',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="vi">
             <body className="font-sans bg-stone-50">
-                <header className="border-b bg-white sticky top-0 z-10">
-                    <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-2">
-                        <span className="text-2xl">🍜</span>
-                        <h1 className="font-bold text-lg">So Sánh Giá Đồ Ăn</h1>
-                        <div className="ml-auto flex gap-1 text-xs">
-                            <span className="px-2 py-1 rounded-full text-white font-medium" style={{ background: '#00B14F' }}>Grab</span>
-                            <span className="px-2 py-1 rounded-full text-white font-medium" style={{ background: '#EE4D2D' }}>Shopee</span>
-                            <span className="px-2 py-1 rounded-full text-white font-medium" style={{ background: '#F5A623' }}>beFood</span>
+                <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur sticky top-0 z-10">
+                    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+                        <div className="brand-mark" aria-hidden="true"><Utensils className="w-4 h-4" /></div>
+                        <div>
+                            <h1 className="font-bold tracking-tight text-slate-900">PriceChecker</h1>
+                            <p className="hidden sm:block text-[11px] text-slate-500">Giá tốt, nguồn rõ ràng</p>
+                        </div>
+                        <div className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                            <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Nguồn đã xác minh
                         </div>
                     </div>
                 </header>
-                <main className="max-w-4xl mx-auto px-4 py-6">
+                <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
                     {children}
                 </main>
             </body>

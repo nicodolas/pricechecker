@@ -6,6 +6,7 @@ import SearchBar from '@/components/SearchBar'
 import SearchResults from '@/components/SearchResults'
 import type { DataStatus, SearchResult } from '@/lib/types'
 import { FOOD_SUGGESTIONS } from '@/lib/suggestions'
+import { Database, MapPin, SearchCheck } from 'lucide-react'
 
 export default function HomePage() {
     const [wardId, setWardId] = useState('')
@@ -49,19 +50,21 @@ export default function HomePage() {
     }
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             {/* Hero */}
-            <div className="text-center py-6">
-                <h2 className="text-2xl font-bold text-gray-900">
-                    Tìm app giao đồ ăn rẻ nhất 🎯
+            <div className="hero-block">
+                <p className="eyebrow"><SearchCheck className="w-4 h-4" aria-hidden="true" /> So sánh giá theo khu vực</p>
+                <h2 className="mt-3 text-3xl sm:text-5xl font-bold tracking-tight text-slate-950">
+                    Món ngon, giá hợp lý.
                 </h2>
-                <p className="text-gray-500 mt-2 text-sm">
+                <p className="text-slate-600 mt-3 max-w-xl mx-auto text-sm sm:text-base">
                     So sánh mọi nguồn giá đã xác minh tại khu vực của bạn
                 </p>
             </div>
 
             {/* Controls */}
-            <div className="bg-white border rounded-2xl p-4 space-y-3 shadow-sm">
+            <div className="search-panel">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MapPin className="w-4 h-4 text-orange-500" aria-hidden="true" /> Khu vực và món ăn</div>
                 <LocationPicker onChange={id=>{
                     active.current?.abort()
                     setWardId(id)
@@ -78,7 +81,8 @@ export default function HomePage() {
             </div>
 
             {dataStatus?.data && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600" role="status">
+                <div className="data-strip" role="status">
+                    <Database className="w-4 h-4 text-slate-400" aria-hidden="true" />
                     <span><strong className="text-slate-900">{dataStatus.data.dishes.toLocaleString('vi-VN')}</strong> món đang theo dõi</span>
                     <span><strong className="text-slate-900">{dataStatus.data.restaurants.toLocaleString('vi-VN')}</strong> quán</span>
                     <span className={dataStatus.data.latestScrape ? 'text-emerald-700' : 'text-amber-700'}>
@@ -89,10 +93,10 @@ export default function HomePage() {
                 </div>
             )}
 
-            <section aria-labelledby="suggestions-title" className="space-y-2">
+            <section aria-labelledby="suggestions-title" className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <h3 id="suggestions-title" className="text-sm font-semibold text-gray-800">Gợi ý món phổ biến</h3>
-                    <span className="text-xs text-gray-400">Chọn để tìm nhanh</span>
+                    <h3 id="suggestions-title" className="text-sm font-semibold text-slate-900">Tìm nhanh</h3>
+                    <span className="text-xs text-slate-400">Phổ biến gần đây</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {FOOD_SUGGESTIONS.map((suggestion) => (
@@ -101,9 +105,9 @@ export default function HomePage() {
                             type="button"
                             disabled={!wardId || loading}
                             onClick={() => void handleSearch(suggestion.query)}
-                            className="rounded-full border border-orange-100 bg-orange-50 px-3 py-2 text-sm text-gray-700 transition hover:border-orange-300 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="suggestion-chip"
                         >
-                            <span aria-hidden="true">{suggestion.emoji}</span> {suggestion.label}
+                            {suggestion.label}
                         </button>
                     ))}
                 </div>

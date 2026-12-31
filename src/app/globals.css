@@ -8,6 +8,21 @@
   --be: #F5A623;
 }
 
+.brand-mark { display:grid; place-items:center; width:2rem; height:2rem; border-radius:.7rem; color:#fff; background:linear-gradient(135deg,#f97316,#ea580c); box-shadow:0 6px 16px rgba(234,88,12,.22); }
+.hero-block { text-align:center; padding:1.5rem 0 .75rem; }
+.eyebrow { display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .75rem; border:1px solid #fed7aa; border-radius:999px; color:#c2410c; background:#fff7ed; font-size:.75rem; font-weight:700; letter-spacing:.02em; }
+.search-panel { padding:1rem; border:1px solid #e2e8f0; border-radius:1.25rem; background:rgba(255,255,255,.92); box-shadow:0 12px 32px rgba(15,23,42,.06); }
+.field-label { display:grid; gap:.4rem; color:#475569; font-size:.75rem; font-weight:700; }
+.field-select { width:100%; min-width:0; padding:.75rem 2rem .75rem .85rem; border:1px solid #cbd5e1; border-radius:.75rem; color:#0f172a; background:#fff; font-size:.875rem; outline:none; transition:border-color .15s, box-shadow .15s; }
+.field-select:focus, .search-input:focus { border-color:#fb923c; box-shadow:0 0 0 3px rgba(251,146,60,.18); }
+.search-input { border:1px solid #cbd5e1; border-radius:.75rem; }
+.search-button { background:#ea580c; box-shadow:0 6px 14px rgba(234,88,12,.2); }
+.search-button:hover { background:#c2410c; }
+.data-strip { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem 1rem; padding:.7rem .9rem; border:1px solid #dbeafe; border-radius:.85rem; background:#f8fbff; color:#475569; font-size:.75rem; }
+.suggestion-chip { min-height:2.5rem; padding:.55rem .85rem; border:1px solid #e2e8f0; border-radius:.75rem; color:#334155; background:#fff; font-size:.875rem; font-weight:600; transition:transform .15s, border-color .15s, background .15s, box-shadow .15s; }
+.suggestion-chip:hover:not(:disabled) { border-color:#fdba74; background:#fff7ed; box-shadow:0 5px 14px rgba(15,23,42,.06); transform:translateY(-1px); }
+.suggestion-chip:focus-visible { outline:3px solid rgba(251,146,60,.3); outline-offset:2px; }
+
 .thinking-panel { background: #fffdf8; border: 1px solid #f3e5d0; border-radius: 1.25rem; text-align: center; }
 .thinking-orbit { width: 3.5rem; height: 3.5rem; margin: 0 auto 1rem; display: grid; place-items: center; border-radius: 50%; color: #e76f24; background: #fff0df; }
 .thinking-title { color: #292524; font-weight: 650; font-size: 1rem; }

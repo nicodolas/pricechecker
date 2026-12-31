@@ -11,15 +11,17 @@ export default function LocationPicker({onChange}: {onChange: (id:string)=>void}
         onChange(id)
     }
     return <div className="grid gap-3 sm:grid-cols-2">
-        <select aria-label="Tỉnh, thành phố" className="bg-white rounded-xl border p-3 min-w-0" value={province}
+        <label className="field-label">Tỉnh, thành phố
+        <select aria-label="Tỉnh, thành phố" className="field-select" value={province}
             onChange={e=>{select(e.target.value); change('')}}>
             <option value="">Chọn tỉnh, thành phố</option>
             {locations.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select aria-label="Phường, xã, đặc khu" disabled={!current} className="bg-white rounded-xl border p-3 min-w-0" value={ward}
+        </select></label>
+        <label className="field-label">Phường, xã, đặc khu
+        <select aria-label="Phường, xã, đặc khu" disabled={!current} className="field-select" value={ward}
             onChange={e=>change(e.target.value)}>
             <option value="">Chọn phường, xã, đặc khu</option>
             {Object.entries(current?.wards || {}).map(([id,name])=><option key={id} value={id}>{String(name)}</option>)}
-        </select>
+        </select></label>
     </div>
 }
