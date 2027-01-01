@@ -1,6 +1,6 @@
 'use client'
 
-import { Clock, AlertCircle } from 'lucide-react'
+import { Clock, AlertCircle, ChevronDown, ExternalLink, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import type { DishComparison, AppName } from '@/lib/types'
 import { APP_CONFIG } from '@/lib/types'
@@ -27,6 +27,7 @@ function timeAgo(isoString: string | null) {
 
 export default function PriceCard({ dish }: Props) {
     const [imageFailed, setImageFailed] = useState(false)
+    const [detailsOpen, setDetailsOpen] = useState(false)
     const priceMap = Object.fromEntries(dish.prices.map((p) => [p.app, p]))
     const appOrder = dish.prices.map((price) => price.app)
 
@@ -37,7 +38,7 @@ export default function PriceCard({ dish }: Props) {
                 {dish.prices.find(price => price.imageUrl)?.imageUrl && !imageFailed && (
                     <img
                         src={dish.prices.find(price => price.imageUrl)?.imageUrl || ''}
-                        alt=""
+                        alt={dish.canonicalName}
                         loading="lazy"
                         className="mb-3 h-32 w-full rounded-xl object-cover bg-slate-100"
                         onError={() => setImageFailed(true)}
@@ -119,6 +120,41 @@ export default function PriceCard({ dish }: Props) {
                         </div>
                     )
                 })}
+            </div>
+
+            <div className="border-t border-slate-100 bg-white px-4 py-2">
+                <button
+                    type="button"
+                    aria-expanded={detailsOpen}
+                    onClick={() => setDetailsOpen(open => !open)}
+                    className="inline-flex min-h-10 w-full items-center justify-between text-left text-sm font-semibold text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 rounded-lg"
+                >
+                    <span>{detailsOpen ? 'Ẩn chi tiết' : 'Xem chi tiết món và nguồn giá'}</span>
+                    <ChevronDown className={clsx('h-4 w-4 transition-transform', detailsOpen && 'rotate-180')} aria-hidden="true" />
+                </button>
+                {detailsOpen && (
+                    <div className="space-y-3 pb-2 pt-2 text-sm text-slate-600">
+                        {dish.restaurantAddress && (
+                            <p className="flex items-start gap-2 text-xs"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />{dish.restaurantAddress}</p>
+                        )}
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {dish.prices.map(price => (
+                                <div key={`${price.app}-${price.dishName}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="font-semibold text-slate-800">{price.appLabel}</span>
+                                        {price.deepLink && (
+                                            <a href={price.deepLink} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-orange-700 hover:bg-orange-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300">
+                                                Mở nguồn <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                                            </a>
+                                        )}
+                                    </div>
+                                    <p className="mt-1 text-xs text-slate-500">{price.dishName}</p>
+                                    <p className="mt-2 text-xs text-slate-400">Cập nhật: {timeAgo(price.lastScrapedAt)}{price.isStale ? ' · Có thể đã cũ' : ''}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     )
