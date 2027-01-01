@@ -78,6 +78,15 @@ export default function SearchResults({ result, loading, thinkingStep, error }: 
 
     return (
         <div className="space-y-4">
+            {new Set(result.dishes.flatMap(dish => dish.prices.map(price => price.app))).size < 2 && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">
+                    <span aria-hidden="true">!</span>
+                    <div>
+                        <p className="font-semibold">Chưa đủ nguồn để so sánh</p>
+                        <p className="mt-0.5 text-xs text-amber-700">Khu vực này hiện mới có giá từ một nền tảng. Giá đang hiển thị để tham khảo, chưa kết luận nền tảng rẻ nhất.</p>
+                    </div>
+                </div>
+            )}
             {/* Banner đang cập nhật */}
             {result.isUpdating && (
                 <div className="flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
