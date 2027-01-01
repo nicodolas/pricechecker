@@ -4,7 +4,7 @@ import {getRedis} from '@/lib/redis'
 import {or,isNull,and,eq,ilike,sql,desc} from 'drizzle-orm'
 import type {DishComparison, AppPrice, AppName, SearchResult} from '@/lib/types'
 import { sourceConfig } from '@/lib/sources'
-import { normalizeSearchText } from '@/lib/search-utils'
+import { comparisonDishKey, normalizeSearchText } from '@/lib/search-utils'
 
 const RATE_LIMIT = 30
 const BLOCK_SECONDS = 15 * 60
@@ -81,7 +81,7 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
         const restaurant = restaurantMap[dish.restaurantId]
         if (!restaurant) continue
 
-        const key = JSON.stringify([restaurant.branchKey || restaurant.id,dish.name.normalize().trim().toLowerCase()])
+        const key = JSON.stringify([restaurant.branchKey || restaurant.id, comparisonDishKey(dish.name)])
         const app = restaurant.app as AppName
         const lastScraped = dish.lastScrapedAt ? new Date(dish.lastScrapedAt) : null
         const isStale = lastScraped ? now.getTime() - lastScraped.getTime() > FIFTEEN_MIN : true
