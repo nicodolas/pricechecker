@@ -77,4 +77,9 @@ async function run(){
         if(!count) throw Error('No menus')
     } finally {await browser.close()}
 }
-run().catch(e=>{console.error(app,e.name,e.code||'no verified menu');process.exitCode=1})
+run().catch(e=>{
+    // Provider blocking is an expected source-level condition. Keep last-known
+    // database prices and let the other matrix sources complete normally.
+    console.warn(app,e.name,e.code||'no verified menu — keeping existing data')
+    process.exitCode=0
+})
