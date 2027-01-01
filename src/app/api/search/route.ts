@@ -12,8 +12,10 @@ const BLOCK_SECONDS = 15 * 60
 async function enforceRateLimit(request: Request) {
     const redis = getRedis()
     if (!redis) return null
+    // Prefer platform-controlled headers. A client can spoof x-forwarded-for.
+    const platformIp = request.headers.get('x-vercel-forwarded-for') || request.headers.get('x-real-ip')
     const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    const ip = forwarded || request.headers.get('x-real-ip') || request.headers.get('x-vercel-forwarded-for') || 'unknown'
+    const ip = platformIp?.trim() || forwarded || 'unknown'
     const blockKey = `search:v2:block:${ip}`
     if (await redis.get(blockKey)) return Response.json({ error: 'Bạn tìm kiếm quá nhanh. Thử lại sau 15 phút.' }, { status: 429, headers: { 'Retry-After': String(BLOCK_SECONDS) } })
     const countKey = `search:v2:rate:${ip}`
@@ -90,8 +92,8 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
             price: dish.price,
             originalPrice: dish.originalPrice,
             dishName: dish.name,
-            deepLink: dish.deepLink,
-            imageUrl: dish.imageUrl,
+            deepLink: safeHttpUrl(dish.deepLink),
+            imageUrl: safeHttpUrl(dish.imageUrl),
             lastScrapedAt: dish.lastScrapedAt?.toISOString?.() || null,
             isStale,
         }
@@ -119,6 +121,17 @@ function buildComparisons(dishList: any[], restaurantMap: Record<string, any>): 
     }
 
     return Array.from(grouped.values())
+}
+
+function safeHttpUrl(value: unknown): string | null {
+    if (typeof value !== 'string' || !value.trim()) return null
+    try {
+        const url = new URL(value.trim(), 'https://invalid.local')
+        if (url.origin === 'https://invalid.local' && !/^https?:\/\//i.test(value.trim())) return null
+        return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null
+    } catch {
+        return null
+    }
 }
 
 function displayAddress(address: string | null) {
