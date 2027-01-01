@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci --omit=dev --no-audit
+      - run: npm ci --no-audit
       - name: Allow verified source ids
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
