@@ -64,6 +64,7 @@ export async function GET(req:Request) {
         const result:SearchResult = {
             query, provinceName:province?.name || 'Việt Nam', districtName:ward || 'Tất cả khu vực', generatedAt:new Date().toISOString(),
             dishes:buildComparisons(rows.map(r=>r.dishes),Object.fromEntries(rows.map(r=>[r.restaurants.id,r.restaurants])))
+                .sort((a, b) => b.prices.length - a.prices.length)
         }
         try { await getRedis()?.set(key,result,{ex:60}) } catch { console.warn('Cache write failed') }
         return Response.json(result)
